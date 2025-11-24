@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试CORS</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        #result { margin-top: 20px; padding: 10px; border: 1px solid #ccc; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>测试CORS配置</h1>
+    <p><strong>注意：</strong>请通过 http://localhost:3001 访问此页面，不要直接打开文件！</p>
+    <button onclick="testCors()">测试 /ws/info 请求</button>
+    <button onclick="testWebSocket()">测试 WebSocket 连接</button>
+    <div id="result"></div>
+
+    <script>
+        function testCors() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '正在测试...';
+            
+            console.log('开始测试 CORS...');
+            console.log('当前页面 Origin:', window.location.origin);
+            
+            fetch('http://localhost:8080/api/ws/info?t=' + Date.now(), {
+                method: 'GET',
+                mode: 'cors',
+                credentials: 'include'
+            })
+            .then(response => {
+                console.log('Response headers:', response.headers);
+                resultDiv.innerHTML = `
+                    <p style="color: green;">✅ 请求成功！</p>
+                    <p>Status: ${response.status}</p>
+                    <p>打开Console查看响应头</p>
+                `;
+                return response.text();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <p style="color: red;">❌ 请求失败！</p>
+                    <p>${error.message}</p>
+                    <p>查看Console获取详细信息</p>
+                `;
+            });
+        }
+        
+        function testWebSocket() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '正在测试 WebSocket...';
+            
+            console.log('开始测试 WebSocket...');
+            console.log('当前页面 Origin:', window.location.origin);
+            
+            try {
+                const socket = new SockJS('http://localhost:8080/api/ws');
+                
+                socket.onopen = function() {
+                    console.log('✅ WebSocket 连接成功！');
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ WebSocket 连接成功！</p>
+                        <p>SockJS 连接已建立</p>
+                    `;
+                    socket.close();
+                };
+                
+                socket.onerror = function(error) {
+                    console.error('❌ WebSocket 连接失败:', error);
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ WebSocket 连接失败</p>
+                        <p>查看Console获取详细信息</p>
+                    `;
+                };
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <p class="error">❌ 错误: ${error.message}</p>
+                    <p>请确保已引入 SockJS 库</p>
+                `;
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+</body>
+</html>
